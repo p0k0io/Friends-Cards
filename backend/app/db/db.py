@@ -63,3 +63,11 @@ def check_database_connection() -> dict[str, Any]:
         "host": settings.host,
         "port": settings.port,
     }
+def fetch_all(
+    query: str,
+    params: tuple[Any, ...] = (),
+) -> list[dict[str, Any]]:
+    with get_connection() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute(query, params)
+            return list(cursor.fetchall())

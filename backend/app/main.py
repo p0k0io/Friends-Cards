@@ -8,7 +8,7 @@ from uuid import uuid4
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.responses import Response
-
+from app.api.games import router as games_router
 try:
     from .auth import router as auth_router
     from .db.db import check_database_connection
@@ -39,6 +39,7 @@ app.add_middleware(
 )
 
 app.include_router(auth_router, prefix="/api")
+app.include_router(games_router, prefix="/api")
 
 
 @app.middleware("http")
