@@ -13,15 +13,15 @@ from pydantic import BaseModel, Field
 import psycopg
 from psycopg import errors as pg_errors
 
-try:
-    from .config import get_auth_settings
-    from .db import execute, fetch_one, get_connection
-    from .security import create_session_token, hash_password, hash_session_token, verify_password
-except ImportError:
-    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-    from app.config import get_auth_settings
-    from app.db import execute, fetch_one, get_connection
-    from app.security import create_session_token, hash_password, hash_session_token, verify_password
+
+from app.core.config import get_auth_settings
+from app.db.db import execute, fetch_one, get_connection
+from app.core.security import create_session_token, hash_password, hash_session_token, verify_password
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from app.core.config import get_auth_settings
+from app.db.db import execute, fetch_one, get_connection
+from app.core.security import create_session_token, hash_password, hash_session_token, verify_password
 
 
 logger = logging.getLogger("friends_cards.auth")

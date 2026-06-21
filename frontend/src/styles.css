@@ -5,9 +5,9 @@
   font-weight: 400;
   color: #f4f7fb;
   background:
-    radial-gradient(circle at top left, rgba(255, 8, 0, 0.30), transparent 30%),
-    radial-gradient(circle at right center, rgba(20, 20, 20, 0.16), transparent 28%),
-    linear-gradient(180deg, #c6d7f1 0%, #858585 100%);
+    radial-gradient(circle at top left, rgba(255, 8, 0, 0.466), transparent 30%),
+    radial-gradient(circle at right center, rgba(255, 8, 0, 0.16), transparent 28%),
+    linear-gradient(180deg, #c6d7f1 0%, #e6e6e6 100%);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;

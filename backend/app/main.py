@@ -11,13 +11,13 @@ from starlette.responses import Response
 
 try:
     from .auth import router as auth_router
-    from .db import check_database_connection
-    from .db import execute
+    from .db.db import check_database_connection
+    from .db.db import execute
 except ImportError:
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
     from app.auth import router as auth_router
-    from app.db import check_database_connection
-    from app.db import execute
+    from backend.app.db.db import check_database_connection
+    from backend.app.db.db import execute
 
 
 logging.basicConfig(

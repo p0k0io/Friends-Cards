@@ -40,6 +40,11 @@ export default function Home() {
       })
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false))
+
+      fetch(`{apiBaseUrl}/api/games`, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+        
   }, [])
 
   if (loading) return <p>Cargando...</p>

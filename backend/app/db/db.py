@@ -7,10 +7,10 @@ import psycopg
 from psycopg.rows import dict_row
 
 try:
-    from .config import get_database_settings
+    from app.core.config import get_database_settings
 except ImportError:
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-    from app.config import get_database_settings
+    from app.core.config import get_database_settings
 
 
 @contextmanager

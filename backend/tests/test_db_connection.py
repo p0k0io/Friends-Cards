@@ -1,4 +1,4 @@
-from app import db
+from backend.app.db import db
 
 
 def test_check_database_connection_uses_expected_settings(monkeypatch):
