@@ -63,6 +63,7 @@ def check_database_connection() -> dict[str, Any]:
         "host": settings.host,
         "port": settings.port,
     }
+
 def fetch_all(
     query: str,
     params: tuple[Any, ...] = (),
@@ -71,3 +72,11 @@ def fetch_all(
         with connection.cursor() as cursor:
             cursor.execute(query, params)
             return list(cursor.fetchall())
+        
+def insert_and_return_id(query: str, params: tuple[Any, ...] = ()) -> dict:
+    with get_connection() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute(query, params)
+            row = cursor.fetchone()
+        connection.commit()
+    return row
