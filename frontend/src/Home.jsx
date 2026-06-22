@@ -1,72 +1,91 @@
+
 import { useEffect, useState } from 'react'
 import './styles.css'
 
-const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000'
-const sessionStorageKey = 'friends-cards.session-token'
+const apiBaseUrl =
+  import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000'
 
-function formatDateTime(value) {
-  if (!value) return 'No disponible'
-  return new Intl.DateTimeFormat('es-ES', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  }).format(new Date(value))
-}
+const sessionStorageKey = 'friends-cards.session-token'
 
 async function getGames(token) {
   const res = await fetch(`${apiBaseUrl}/api/games`, {
     headers: {
-      'Content-Type': 'application/json',
       Authorization: `Bearer ${token}`,
     },
   })
-  if (!res.ok) throw new Error(`Error ${res.status}`)
+
+  if (!res.ok) {
+    throw new Error(`Error ${res.status}`)
+  }
+
   return await res.json()
 }
 
-// ✅ Fix 1: token ahora se pasa como parámetro
-async function createRoom(userId, gameTypeId) {
-  const res = await fetch(`${apiBaseUrl}/api/room`, {
-    method: 'POST',
+async function getSession(token) {
+  const res = await fetch(`${apiBaseUrl}/api/auth/session`, {
     headers: {
-      'Content-Type': 'application/json',
       Authorization: `Bearer ${token}`,
     },
-    body: JSON.stringify({ user_id: userId, game_type_id: gameTypeId }),
   })
-  if (!res.ok) throw new Error(`Error ${res.status}`)
+
+  if (!res.ok) {
+    throw new Error(`Error ${res.status}`)
+  }
+
+  return await res.json()
+}
+
+async function createRoom(userId, gameTypeId, token) {
+  const res = await fetch(
+    `${apiBaseUrl}/api/rooms/create?user_id=${userId}&game_type_id=${gameTypeId}`,
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    }
+  )
+
+  if (!res.ok) {
+    throw new Error(`Error ${res.status}`)
+  }
+
   return await res.json()
 }
 
 export default function Home() {
   const [user, setUser] = useState(null)
+  const [games, setGames] = useState([])
+
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
-  const [games, setGames] = useState([])
-  // ✅ Fix 2: estado para el juego seleccionado
-  const [gameSelected, setGameSelected] = useState(null)
-  // ✅ Fix 3: roomCode es null o string, no booleano
-  const [roomCode, setRoomCode] = useState(null)
-  const [creating, setCreating] = useState(false)
+
+  const [selectedGame, setSelectedGame] = useState(null)
+
+  const [creatingRoom, setCreatingRoom] = useState(false)
+  const [room, setRoom] = useState(null)
 
   useEffect(() => {
-    const token = window.localStorage.getItem(sessionStorageKey)
+    const token = localStorage.getItem(sessionStorageKey)
+
     if (!token) {
-      setError('No hay sesión activa.')
+      setError('No hay sesión activa')
       setLoading(false)
       return
     }
 
     async function loadData() {
       try {
-        const sessionRes = await fetch(`${apiBaseUrl}/api/auth/session`, {
-          headers: { Authorization: `Bearer ${token}` },
-        })
-        if (!sessionRes.ok) throw new Error(`Error ${sessionRes.status}`)
-        const sessionData = await sessionRes.json()
-        if (!sessionData.active || !sessionData.user) throw new Error('Sesión expirada')
+        const session = await getSession(token)
 
-        setUser(sessionData.user)
+        if (!session.active || !session.user) {
+          throw new Error('Sesión expirada')
+        }
+
+        setUser(session.user)
+
         const gamesData = await getGames(token)
+
         setGames(gamesData)
       } catch (err) {
         setError(err.message)
@@ -78,65 +97,119 @@ export default function Home() {
     loadData()
   }, [])
 
-  // ✅ Fix 4: handleCreateRoom lee el token y pasa todos los args correctamente
   async function handleCreateRoom() {
-    const token = window.localStorage.getItem(sessionStorageKey)
-    if (!token || !user || !gameSelected) return
-    setCreating(true)
+    if (!selectedGame) {
+      setError('Selecciona un juego')
+      return
+    }
+
+    if (!user) {
+      setError('Usuario no cargado')
+      return
+    }
+
+    const token = localStorage.getItem(sessionStorageKey)
+
+    if (!token) {
+      setError('Sesión no encontrada')
+      return
+    }
+
     try {
-      const data = await createRoom(token, user.id, gameSelected.id)
-      // ajusta según lo que devuelva tu API (data.code, data.room_code, etc.)
-      setRoomCode(data.code ?? data.room_code ?? data.id)
+      setCreatingRoom(true)
+      setError(null)
+
+      const roomData = await createRoom(
+        user.id,
+        selectedGame.id,
+        token
+      )
+
+      setRoom(roomData)
     } catch (err) {
       setError(err.message)
     } finally {
-      setCreating(false)
+      setCreatingRoom(false)
     }
   }
 
-  if (loading) return <p>Cargando...</p>
-  if (error) return <p>Error: {error}</p>
+  if (loading) {
+    return <p>Cargando...</p>
+  }
+
+  if (error) {
+    return <p>Error: {error}</p>
+  }
 
   return (
-    <div>
+    <div className="home-container">
       <div className="header">
         <h1>Empieza a jugar</h1>
+
+        {user && (
+          <p>
+            Bienvenido <strong>{user.username}</strong>
+          </p>
+        )}
       </div>
 
       <div className="game-selector">
-        {games.map((game) => (
-          <div
-            key={game.id}
-            className={`game-card ${gameSelected?.id === game.id ? 'selected' : ''}`}
-            onClick={() => {
-              setGameSelected(game)
-              setRoomCode(null) // resetea sala si cambian de juego
-            }}
-          >
-            <h2>{game.name}</h2>
-            <p>{game.description}</p>
-          </div>
-        ))}
+        <h2>Selecciona un juego</h2>
+
+        <div className="games-grid">
+          {games.map((game) => (
+            <div
+              key={game.id}
+              className={`game-card ${
+                selectedGame?.id === game.id
+                  ? 'selected'
+                  : ''
+              }`}
+              onClick={() => {
+                setSelectedGame(game)
+                setRoom(null)
+              }}
+            >
+              <h3>{game.name}</h3>
+
+              <p>{game.description}</p>
+            </div>
+          ))}
+        </div>
       </div>
 
-      <div className="room">
-        {roomCode ? (
-          <div>
-            <h2>¡Sala creada!</h2>
-            <p>
-              Comparte este código con tus amigos:{' '}
-              <strong>{roomCode}</strong>
-            </p>
-          </div>
+      {selectedGame && (
+        <div className="selected-game">
+          <p>
+            Juego seleccionado:{' '}
+            <strong>{selectedGame.name}</strong>
+          </p>
+        </div>
+      )}
+
+      <div className="room-section">
+        {!room ? (
+          <button
+            onClick={handleCreateRoom}
+            disabled={!selectedGame || creatingRoom}
+          >
+            {creatingRoom
+              ? 'Creando sala...'
+              : 'Crear sala'}
+          </button>
         ) : (
-          <div>
-            <h2>Crea una sala</h2>
-            <button
-              onClick={handleCreateRoom}
-              disabled={!gameSelected || creating}
-            >
-              {creating ? 'Creando...' : 'Crear sala'}
-            </button>
+          <div className="room-created">
+            <h2>¡Sala creada!</h2>
+
+            <p>
+              Código de invitación:
+              <strong> {room.code}</strong>
+            </p>
+
+            <p>
+              Comparte este código con tus amigos para
+              que puedan unirse.
+            </p>
           </div>
         )}
       </div>
