@@ -1,7 +1,10 @@
 from app.db.db import fetch_all, fetch_one, execute, insert_and_return_id
 from uuid import UUID
+from app.repositories.room_players_repository import insert_host_player
 import random
 import string
+
+from app.repositories.room_players_repository import insert_host_player
 
 def validate_user_rooms(user_id: UUID):
     sql = """
@@ -13,6 +16,9 @@ def validate_user_rooms(user_id: UUID):
 
 def generate_room_code(length: int = 5) -> str:
     return ''.join(random.choices(string.ascii_uppercase + string.digits, k=length))
+
+
+
 
 def generate_unique_room_code(fetch_one):
     while True:
@@ -41,4 +47,5 @@ def create_room(user_id: UUID, game_type_id: UUID):
 
     result =  insert_and_return_id(query, params)
     print(f"Room created with ID: {result['id']}, Code: {result['code']}")
+    insert_host_player(result['id'], result['host_user_id'])
     return result
